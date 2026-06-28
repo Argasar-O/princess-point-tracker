@@ -1,0 +1,14 @@
+{
+  "name": "Points Magiques",
+  "short_name": "Points",
+  "description": "Compteur de bons et mauvais points, style Poudlard.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#160a26",
+  "theme_color": "#7b2d8e",
+  "icons": [
+    { "src": "icon.svg", "type": "image/svg+xml", "sizes": "any", "purpose": "any maskable" }
+  ]
+}

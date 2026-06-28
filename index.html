@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7b2d8e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<title>Points Magiques</title>
+<style>
+  :root{
+    --gold:#ffd166; --green:#5ad469; --red:#e85d5d;
+    --parchment:#f4e7c9; --ink:#3a2a14;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{
+    margin:0; min-height:100vh; font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+    color:#f4e7c9; overflow-x:hidden;
+    background:
+      radial-gradient(1px 1px at 20% 30%, #fff8 0, transparent 50%),
+      radial-gradient(1px 1px at 70% 60%, #fff7 0, transparent 50%),
+      radial-gradient(1px 1px at 45% 80%, #fff6 0, transparent 50%),
+      radial-gradient(1px 1px at 85% 20%, #fff7 0, transparent 50%),
+      radial-gradient(900px 600px at 50% -10%, #4a2d6e 0, transparent 70%),
+      linear-gradient(160deg,#241338 0%,#160a26 60%,#0e0618 100%);
+    background-attachment:fixed;
+    display:flex; flex-direction:column; align-items:center; padding:24px 16px 48px;
+  }
+  h1{
+    font-size:1.6rem; margin:.2em 0 0; text-align:center; letter-spacing:1px;
+    color:var(--gold); text-shadow:0 2px 6px #0008; outline:none;
+  }
+  .sub{opacity:.65; font-size:.85rem; margin-top:.2em}
+
+  /* Score / hourglass */
+  .score-card{
+    margin:22px 0 8px; position:relative; width:min(90vw,360px); text-align:center;
+    padding:26px 18px; border-radius:22px;
+    background:linear-gradient(180deg,#ffffff14,#ffffff05);
+    border:1px solid #ffffff22; box-shadow:0 12px 40px #0007, inset 0 1px 0 #fff2;
+  }
+  #score{
+    font-size:5rem; line-height:1; font-weight:700; color:var(--gold);
+    text-shadow:0 0 18px #ffd16655, 0 3px 0 #0006; transition:color .25s;
+  }
+  #score.up{color:var(--green)} #score.down{color:var(--red)}
+  .score-card .label{letter-spacing:3px; text-transform:uppercase; font-size:.75rem; opacity:.7}
+  .flash{position:absolute; inset:0; border-radius:22px; pointer-events:none; opacity:0}
+
+  /* Controls */
+  .panel{width:min(90vw,360px)}
+  .reason{
+    width:100%; padding:13px 14px; margin:14px 0 10px; border-radius:14px;
+    border:1px solid #ffffff22; background:#ffffff0f; color:#fff; font:inherit; font-size:1rem;
+  }
+  .reason::placeholder{color:#fff8}
+  .chips{display:flex; flex-wrap:wrap; gap:7px; margin-bottom:14px}
+  .chip{
+    padding:6px 11px; border-radius:999px; font-size:.82rem; cursor:pointer;
+    background:#ffffff12; border:1px solid #ffffff20; color:#f4e7c9;
+  }
+  .chip:active{transform:scale(.94)}
+  .amount{display:flex; align-items:center; gap:10px; justify-content:center; margin-bottom:14px; opacity:.85}
+  .amount input{width:64px; padding:8px; text-align:center; border-radius:10px; border:1px solid #ffffff22; background:#ffffff0f; color:#fff; font:inherit}
+  .buttons{display:flex; gap:12px}
+  .btn{
+    flex:1; padding:18px 10px; border:none; border-radius:16px; cursor:pointer;
+    font:inherit; font-size:1.1rem; font-weight:700; color:#1a1208;
+    box-shadow:0 6px 18px #0006, inset 0 1px 0 #fff5; transition:transform .08s;
+  }
+  .btn:active{transform:translateY(2px) scale(.98)}
+  .btn.good{background:linear-gradient(180deg,#7be88a,#3fae54)}
+  .btn.bad{background:linear-gradient(180deg,#f08a8a,#c43c3c); color:#fff}
+
+  /* History */
+  .hist{width:min(90vw,360px); margin-top:26px}
+  .hist h2{font-size:.9rem; letter-spacing:2px; text-transform:uppercase; opacity:.6; margin:0 0 8px}
+  .entry{
+    display:flex; align-items:center; gap:10px; padding:11px 13px; margin-bottom:8px;
+    border-radius:13px; background:#ffffff0d; border:1px solid #ffffff15;
+    animation:slidein .35s ease;
+  }
+  .entry .delta{font-weight:700; min-width:46px; font-size:1.05rem}
+  .entry .delta.pos{color:var(--green)} .entry .delta.neg{color:var(--red)}
+  .entry .txt{flex:1; font-size:.95rem}
+  .entry .when{font-size:.72rem; opacity:.5}
+  .entry .del{background:none; border:none; color:#fff6; font-size:1.1rem; cursor:pointer; padding:4px}
+  .empty{opacity:.45; text-align:center; padding:18px; font-style:italic}
+
+  /* Boutique / récompenses */
+  .shop{width:min(90vw,360px); margin-top:26px}
+  .shop h2{font-size:.9rem; letter-spacing:2px; text-transform:uppercase; opacity:.6; margin:0 0 8px; display:flex; justify-content:space-between; align-items:center}
+  .shop h2 button{background:none; border:1px solid #ffffff22; color:#fff9; border-radius:999px; font:inherit; font-size:.75rem; padding:3px 10px; cursor:pointer; text-transform:none; letter-spacing:0}
+  .reward{
+    display:flex; align-items:center; gap:10px; padding:11px 13px; margin-bottom:8px;
+    border-radius:13px; background:#ffffff0d; border:1px solid #ffffff15;
+  }
+  .reward .rlabel{flex:1; font-size:.98rem}
+  .reward .rcost{color:var(--gold); font-weight:700; font-size:.9rem; white-space:nowrap}
+  .reward .rbuy{background:linear-gradient(180deg,#ffe08a,#e8b53c); color:#1a1208; border:none; border-radius:11px; padding:9px 13px; font:inherit; font-weight:700; cursor:pointer}
+  .reward .rbuy:disabled{filter:grayscale(.8); opacity:.4; cursor:not-allowed}
+  .reward .rdel{background:none; border:none; color:#fff6; font-size:1.05rem; cursor:pointer; padding:2px 4px}
+  .reset{margin-top:22px; background:none; border:1px solid #ffffff22; color:#fff8; padding:8px 16px; border-radius:999px; font:inherit; font-size:.8rem; cursor:pointer}
+
+  @keyframes slidein{from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:none}}
+  @keyframes shake{10%,90%{transform:translateX(-2px)}30%,70%{transform:translateX(5px)}50%{transform:translateX(-7px)}}
+  .shake{animation:shake .5s}
+  @keyframes pop{50%{transform:scale(1.25)}}
+  .pop{animation:pop .45s}
+  .particle{position:fixed; pointer-events:none; font-size:1.4rem; z-index:50; will-change:transform,opacity}
+</style>
+</head>
+<body>
+  <h1 id="name" contenteditable spellcheck="false">Ma Princesse</h1>
+  <div class="sub">Compteur de points magiques ✨</div>
+
+  <div class="score-card">
+    <div id="score">0</div>
+    <div class="label">points</div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="panel">
+    <input class="reason" id="reason" placeholder="Pourquoi ? (ex : chambre rangée)">
+    <div class="chips" id="chips"></div>
+    <div class="amount">
+      <span>Nombre de points :</span>
+      <input type="number" id="amt" value="1" min="1">
+    </div>
+    <div class="buttons">
+      <button class="btn good" id="good">Bon point ✨</button>
+      <button class="btn bad"  id="bad">Mauvais point</button>
+    </div>
+  </div>
+
+  <div class="shop">
+    <h2>🎁 Boutique <button id="addReward">+ ajouter</button></h2>
+    <div id="rewards"></div>
+  </div>
+
+  <div class="hist">
+    <h2>Historique</h2>
+    <div id="list"></div>
+    <div style="text-align:center"><button class="reset" id="reset">Tout remettre à zéro</button></div>
+  </div>
+
+<script>
+const PRESETS = ["Chambre rangée","Devoirs faits","Gentille","A aidé","Lecture",
+                 "Caprice","Pas écouté","Bêtise"];
+const KEY = "points-magiques";
+const $ = s => document.querySelector(s);
+const DEFAULT_REWARDS = [
+  { id:"r1", label:"🍦 Glace",        cost:5  },
+  { id:"r2", label:"🎬 Film du soir", cost:10 },
+  { id:"r3", label:"🧸 Petit jouet",  cost:30 },
+];
+
+let state = load();
+
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY)) || fresh();
+    if(!s.rewards) s.rewards = DEFAULT_REWARDS.slice(); // migration depuis l'ancienne version
+    return s;
+  }
+  catch{ return fresh(); }
+}
+function fresh(){ return { name:"Ma Princesse", entries:[], rewards:DEFAULT_REWARDS.slice() }; }
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+function total(){ return state.entries.reduce((s,e)=>s+e.delta,0); }
+
+// --- rendering ---
+function renderChips(){
+  $("#chips").innerHTML = "";
+  PRESETS.forEach(p=>{
+    const c = document.createElement("span");
+    c.className = "chip"; c.textContent = p;
+    c.onclick = ()=>{ $("#reason").value = p; $("#reason").focus(); };
+    $("#chips").appendChild(c);
+  });
+}
+function renderList(){
+  const list = $("#list");
+  if(!state.entries.length){ list.innerHTML = '<div class="empty">Aucun point pour l\'instant.</div>'; return; }
+  list.innerHTML = "";
+  [...state.entries].reverse().forEach(e=>{
+    const row = document.createElement("div");
+    row.className = "entry";
+    const sign = e.delta>0 ? "+"+e.delta : ""+e.delta;
+    row.innerHTML =
+      `<span class="delta ${e.delta>0?'pos':'neg'}">${sign}</span>`+
+      `<span class="txt">${escape(e.reason||"—")}<br><span class="when">${fmt(e.ts)}</span></span>`+
+      `<button class="del" title="Supprimer">✕</button>`;
+    row.querySelector(".del").onclick = ()=> removeEntry(e.id);
+    list.appendChild(row);
+  });
+}
+function renderRewards(){
+  const box = $("#rewards");
+  if(!state.rewards.length){ box.innerHTML = '<div class="empty">Aucune récompense. Ajoutes-en une !</div>'; return; }
+  const t = total();
+  box.innerHTML = "";
+  state.rewards.forEach(r=>{
+    const row = document.createElement("div");
+    row.className = "reward";
+    row.innerHTML =
+      `<span class="rlabel">${escape(r.label)}</span>`+
+      `<span class="rcost">${r.cost} pts</span>`+
+      `<button class="rbuy" ${t<r.cost?"disabled":""}>Échanger</button>`+
+      `<button class="rdel" title="Supprimer">✕</button>`;
+    row.querySelector(".rbuy").onclick = ()=> redeem(r);
+    row.querySelector(".rdel").onclick = ()=>{ state.rewards = state.rewards.filter(x=>x.id!==r.id); save(); renderRewards(); };
+    box.appendChild(row);
+  });
+}
+function redeem(r){
+  if(total() < r.cost) return;
+  if(!confirm(`Échanger ${r.cost} points contre « ${r.label} » ?`)) return;
+  const before = total();
+  state.entries.push({ id:uid(), delta:-r.cost, reason:"🎁 "+r.label, ts:Date.now() });
+  save(); renderList(); renderRewards(); renderScore(before);
+  celebrate(false); // les points descendent
+}
+function escape(s){ const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+function fmt(ts){ const d=new Date(ts); return d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+
+function renderScore(animateFrom){
+  const el = $("#score"), to = total();
+  if(animateFrom===undefined){ el.textContent = to; return; }
+  const start = performance.now(), dur=650;
+  (function tick(now){
+    const t = Math.min(1,(now-start)/dur), e=1-Math.pow(1-t,3);
+    el.textContent = Math.round(animateFrom+(to-animateFrom)*e);
+    if(t<1) requestAnimationFrame(tick);
+  })(performance.now());
+}
+
+// --- actions ---
+function addEntry(delta){
+  const reason = $("#reason").value.trim();
+  const before = total();
+  state.entries.push({ id:uid(), delta, reason, ts:Date.now() });
+  save();
+  $("#reason").value = "";
+  renderList();
+  renderRewards();
+  renderScore(before);
+  celebrate(delta>0);
+}
+function removeEntry(id){
+  const before = total();
+  state.entries = state.entries.filter(e=>e.id!==id);
+  save(); renderList(); renderRewards(); renderScore(before);
+}
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+// --- effects ---
+function celebrate(positive){
+  const score = $("#score"), flash = $("#flash"), card = $(".score-card");
+  score.classList.remove("up","down","pop"); void score.offsetWidth;
+  score.classList.add(positive?"up":"down","pop");
+  setTimeout(()=>score.classList.remove("up","down"), 700);
+
+  flash.style.background = positive
+    ? "radial-gradient(circle at 50% 40%, #5ad46966, transparent 70%)"
+    : "radial-gradient(circle at 50% 40%, #e85d5d55, transparent 70%)";
+  flash.animate([{opacity:.9},{opacity:0}], {duration:600, easing:"ease-out"});
+
+  if(!positive){ card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); }
+
+  burst(positive);
+}
+function burst(positive){
+  const r = $("#score").getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  const glyphs = positive ? ["✨","⭐","🌟","💛"] : ["💢","🌧️","☁️"];
+  for(let i=0;i<16;i++){
+    const p = document.createElement("div");
+    p.className = "particle";
+    p.textContent = glyphs[i%glyphs.length];
+    p.style.left = cx+"px"; p.style.top = cy+"px";
+    document.body.appendChild(p);
+    const ang = (Math.PI*2*i)/16 + (Math.random()-.5);
+    const dist = 70 + Math.random()*90;
+    const dx = Math.cos(ang)*dist;
+    const dy = positive ? -(60+Math.random()*120) : (60+Math.random()*120);
+    p.animate(
+      [{transform:"translate(-50%,-50%) scale(.4)", opacity:1},
+       {transform:`translate(${dx-50}%,${dy}px) scale(1.1)`, opacity:0}],
+      {duration:750+Math.random()*350, easing:"cubic-bezier(.2,.7,.3,1)"}
+    ).onfinish = ()=>p.remove();
+  }
+}
+
+// --- wire up ---
+$("#good").onclick = ()=> addEntry( Math.abs(parseInt($("#amt").value)||1));
+$("#bad").onclick  = ()=> addEntry(-Math.abs(parseInt($("#amt").value)||1));
+$("#reset").onclick = ()=>{ if(confirm("Effacer tous les points et l'historique ?")){ state=fresh(); $("#name").textContent=state.name; save(); renderAll(); } };
+$("#name").onblur = ()=>{ state.name = $("#name").textContent.trim() || "Ma Princesse"; $("#name").textContent=state.name; save(); };
+$("#name").onkeydown = e=>{ if(e.key==="Enter"){ e.preventDefault(); $("#name").blur(); } };
+
+$("#addReward").onclick = ()=>{
+  const label = prompt("Nom de la récompense (ex : 🍦 Glace) :"); if(!label) return;
+  const cost = parseInt(prompt("Combien de points coûte-t-elle ?","10")); if(!cost || cost<1) return;
+  state.rewards.push({ id:uid(), label:label.trim(), cost }); save(); renderRewards();
+};
+
+function renderAll(){ $("#name").textContent = state.name; renderChips(); renderList(); renderRewards(); renderScore(); }
+renderAll();
+
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
